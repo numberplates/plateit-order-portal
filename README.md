@@ -45,6 +45,15 @@ export default {
 
 This page uses shared branding (including the logo and favicon) and the `.portal-home` and `.portal-home-card` CSS hooks. Text is rendered as plain text. Unknown routes still show the not-found page. Rebuild after changing overrides.
 
+## Allowed Companies
+
+By default any company ID can open the portal, using its overrides where present or the app/shared defaults otherwise. To restrict this, set a comma-separated allowlist before building:
+
+```env
+VITE_ALLOWED_COMPANY_IDS=1,2,1234
+```
+
+Only listed IDs can open company login or order pages. Other IDs redirect to `/`.
 
 ## Company Configuration
 

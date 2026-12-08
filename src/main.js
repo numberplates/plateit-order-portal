@@ -6,8 +6,10 @@ import OrderStatusView from './views/OrderStatusView.vue'
 import NotFoundView from './views/NotFoundView.vue'
 import HomeView from './views/HomeView.vue'
 import './style.css'
+import { createCompanyAllowlist } from './utils/companyAccess'
 
 const companyId = import.meta.env.VITE_COMPANY_ID
+const isCompanyAllowed = createCompanyAllowlist(import.meta.env.VITE_ALLOWED_COMPANY_IDS)
 
 const routes = [
   {
@@ -46,6 +48,12 @@ const routes = [
 const router = createRouter({
   history: createWebHistory(),
   routes
+})
+
+router.beforeEach(to => {
+  if (to.params.companyId !== undefined && !isCompanyAllowed(to.params.companyId)) {
+    return { name: 'home', replace: true }
+  }
 })
 
 createApp(App)

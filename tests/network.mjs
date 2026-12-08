@@ -1,3 +1,5 @@
+import { createCompanyAllowlist } from '../src/utils/companyAccess.js'
+import { createRouter, createMemoryHistory } from 'vue-router'
 import { getLoginDetails } from '../src/utils/loginDetails.js'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
@@ -85,3 +87,60 @@ for (const [input, expected] of [[1234, '1234'], ['1234', '1234'], ['WEB-1234', 
 for (const reference of ['', '   ', null, undefined]) assert.equal(getLoginDetails(reference, 'john@example.com'), null)
 for (const email of ['', ' ', 'john', 'john@', '@example.com', 'john@example', 'john @example.com', 'john@@example.com']) assert.equal(getLoginDetails('WEB-1234', email), null)
 console.log('Login reference preservation and validation checks passed.')
+
+for (const value of [undefined, '', '  ']) {
+  const allowed = createCompanyAllowlist(value)
+  assert.equal(allowed('1234'), true)
+}
+const allowed = createCompanyAllowlist('1, 2, 001234, 2, invalid')
+for (const id of ['1', 2, '1234', '001234']) assert.equal(allowed(id), true)
+for (const id of ['3', '12345', '0', 'abc', undefined]) assert.equal(allowed(id), false)
+assert.equal(createCompanyAllowlist('invalid,0')('1'), false)
+
+// Exercise the real route definitions and guard with Vue Router's memory history.
+const mainSource = await readFile(new URL('../src/main.js', import.meta.url), 'utf8')
+async function makeRouter(allowlist, defaultCompany) {
+  let router
+  const context = vm.createContext({})
+  const module = new vm.SourceTextModule(mainSource, {
+    context,
+    initializeImportMeta(meta) { meta.env = { VITE_ALLOWED_COMPANY_IDS: allowlist, VITE_COMPANY_ID: defaultCompany } }
+  })
+  await module.link(specifier => {
+    const exports = specifier === 'vue'
+      ? { createApp: () => ({ use() { return this }, mount() {} }) }
+      : specifier === 'vue-router'
+        ? { createWebHistory: createMemoryHistory, createRouter: options => (router = createRouter(options)) }
+        : specifier.endsWith('/companyAccess')
+          ? { createCompanyAllowlist }
+          : specifier.endsWith('.css') ? {} : { default: { name: specifier } }
+    return new vm.SyntheticModule(Object.keys(exports), function () {
+      for (const [key, value] of Object.entries(exports)) this.setExport(key, value)
+    }, { context })
+  })
+  await module.evaluate()
+  return router
+}
+for (const [list, company, requested, expected] of [
+  [undefined, undefined, '/c1234', 'order-status-login'],
+  ['', undefined, '/c1234/status/123', 'order-status-overview'],
+  ['1234', undefined, '/c1234', 'order-status-login'],
+  ['1234', undefined, '/c1234/status', 'order-status-login'],
+  ['1234', undefined, '/c1234/status/123', 'order-status-overview'],
+  ['1', undefined, '/c1234', 'home'],
+  ['1', undefined, '/c1234/status', 'home'],
+  ['1', undefined, '/c1234/status/123', 'home'],
+    ['1234', '1234', '/', 'order-status-login'],
+  ['1', '1', '/c1234', 'order-status-login'],
+  ['1', undefined, '/unavailable', 'not-found']
+]) {
+  const router = await makeRouter(list, company)
+  await router.push(requested)
+  assert.equal(router.currentRoute.value.name, expected, JSON.stringify({ list, company, requested }))
+  if (expected === 'home') {
+    assert.equal(router.currentRoute.value.path, '/')
+    assert.equal(router.currentRoute.value.params.companyId, undefined)
+    assert.equal(router.currentRoute.value.matched[0].components.default.name, './views/HomeView.vue')
+  }
+}
+console.log('Company allowlist parsing, login/order guards and default-company redirects passed.')
