@@ -30,7 +30,9 @@
             <tr>
               <th class="document-action">Action</th>
               <th class="document-type">Type</th>
-              <th class="document-reference">Reference</th>
+              <th class="document-registration">Reg</th>
+              <th v-if="hasDocumentSubtypes" class="document-subtype">Document</th>
+              <th v-if="hasDocumentReferences" class="document-reference">Reference</th>
               <th class="document-status">Status</th>
               <th
                 v-if="hasRejectedDocuments"
@@ -61,8 +63,16 @@
                 <strong>{{ formatDocumentType(row.resource.type) }}</strong>
               </td>
 
-              <td class="document-reference muted">
-                {{ getDocumentReference(row.resource) }}
+              <td class="document-registration muted">
+                {{ row.resource.type === 'entitlement' ? (getDocumentRegistration(row.resource) ?? '—') : '—' }}
+              </td>
+
+              <td v-if="hasDocumentSubtypes" class="document-subtype muted">
+                {{ getDocumentSubtype(row.resource) }}
+              </td>
+
+              <td v-if="hasDocumentReferences" class="document-reference muted">
+                {{ row.resource.document_reference || '—' }}
               </td>
 
               <td class="document-status">
@@ -146,13 +156,22 @@ const {
   tableRows,
   getStatusBadge,
   formatDocumentType,
-  getDocumentReference,
+  getDocumentSubtype,
+  getDocumentRegistration,
   getUploadRequirement,
   getReplacementDocument
 } = useOrderDocuments(
   documents,
   documentRequirements
 )
+
+const hasDocumentSubtypes = computed(() => {
+  return tableRows.value.some((row) => Boolean(row.resource.subtype))
+})
+
+const hasDocumentReferences = computed(() => {
+  return tableRows.value.some((row) => Boolean(row.resource.document_reference))
+})
 
 const hasRejectedDocuments = computed(() => {
   return documents.value.some((document) => {

@@ -1,3 +1,4 @@
+import { getDocumentReference } from '../src/utils/documentReference.js'
 import { createCompanyAllowlist } from '../src/utils/companyAccess.js'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import { getLoginDetails } from '../src/utils/loginDetails.js'
@@ -144,3 +145,13 @@ for (const [list, company, requested, expected] of [
   }
 }
 console.log('Company allowlist parsing, login/order guards and default-company redirects passed.')
+
+assert.equal(getDocumentReference('', false), undefined)
+assert.equal(getDocumentReference('old reference', false), undefined)
+assert.equal(getDocumentReference('  00123456789  ', true), '00123456789')
+assert.equal(getDocumentReference('ABC', true), 'ABC')
+assert.equal(getDocumentReference('A'.repeat(255), true).length, 255)
+for (const value of ['', '   ', 'AB', null, undefined, 'A'.repeat(256)]) {
+  assert.throws(() => getDocumentReference(value, true), /3–255 characters/)
+}
+console.log('Company-managed omission, customer reference validation and leading-zero preservation passed.')

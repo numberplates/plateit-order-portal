@@ -10,6 +10,8 @@ const defaults = {
   // Null uses the appropriate default for editable or link-only login.
   loginExpiryMessage: null,
   loginIntroduction: 'Check the status of your order and, if required, upload supporting documents through our secure document portal.',
+  // Customers provide document references unless company staff handle them instead.
+  customerProvidesDocumentReference: true,
   logoUrl: null,
   logoAlt: '',
   faviconUrl: '/favicon.svg'

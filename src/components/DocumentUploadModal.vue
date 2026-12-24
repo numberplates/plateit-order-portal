@@ -38,7 +38,7 @@
           class="portal-input"
           required
         >
-          <option :value="null" disabled>Select document subtype</option>
+          <option :value="null" disabled>Select document type</option>
           <option
             v-for="option in availableSubtypeOptions"
             :key="option.value"
@@ -47,6 +47,24 @@
             {{ option.label }}
           </option>
         </select>
+      </div>
+
+      <div v-if="customerProvidesReference" class="form-field document-reference-field">
+        <label for="document-reference" class="field-label">Document Reference Number</label>
+        <input
+          id="document-reference"
+          v-model="state.documentReference"
+          class="portal-input"
+          type="text"
+          minlength="3"
+          maxlength="255"
+          required
+          :disabled="isSubmitting"
+          aria-describedby="document-reference-hint"
+        />
+        <p id="document-reference-hint" class="supporting-text">
+          Enter the unique reference number or ID printed on the document you are uploading.
+        </p>
       </div>
 
       <AppAlert
@@ -83,6 +101,9 @@
 import AppModal from './AppModal.vue'
 import ButtonIcon from './ButtonIcon.vue'
 import { computed, reactive, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import { getCompanyConfig } from '../config/companies'
+import { getDocumentReference } from '../utils/documentReference'
 import AppAlert from './AppAlert.vue'
 import DocumentImageEditor from './DocumentImageEditor.vue'
 import { apiFetch } from '../utils/apiFetch'
@@ -116,6 +137,11 @@ const emit = defineEmits([
   'unauthorized'
 ])
 
+const route = useRoute()
+const customerProvidesReference = computed(() =>
+  getCompanyConfig(Number(route.params.companyId)).customerProvidesDocumentReference === true
+)
+
 const imageEditor = ref(null)
 const selectedFile = ref(null)
 const isSubmitting = ref(false)
@@ -125,7 +151,8 @@ const { getSubtypeOptions } = useDocumentOptions()
 const { processImage } = useImageProcessor()
 
 const state = reactive({
-  subtype: null
+  subtype: null,
+  documentReference: ''
 })
 
 const isReplacement = computed(() => props.document?.status === 'rejected')
@@ -152,6 +179,9 @@ function resetForm() {
     ? props.document?.subtype ?? null
     : null
 
+  state.documentReference = isReplacement.value
+    ? props.document?.document_reference ?? ''
+    : ''
   selectedFile.value = null
   errorMessage.value = null
 }
@@ -176,6 +206,7 @@ async function handleSubmit() {
     isSubmitting.value = true
     errorMessage.value = null
 
+    const documentReference = getDocumentReference(state.documentReference, customerProvidesReference.value)
     const canvas = imageEditor.value?.getCanvas() ?? null
     const uploadFile = await processImage(canvas, selectedFile.value)
     const upload = await requestUploadUrl(uploadFile)
@@ -186,7 +217,7 @@ async function handleSubmit() {
       uploadFile
     )
 
-    const document = await confirmUpload(upload.path)
+    const document = await confirmUpload(upload.path, documentReference)
 
     emit('saved', document)
     emit('close')
@@ -240,9 +271,10 @@ async function requestUploadUrl(file) {
  * Confirms that the temporary upload completed successfully.
  *
  * @param {string} path
+ * @param {string|undefined} documentReference
  * @returns {Promise<object>}
  */
-async function confirmUpload(path) {
+async function confirmUpload(path, documentReference) {
   const body = {
     type: props.requirement.type,
     subtype: state.subtype,
@@ -251,6 +283,10 @@ async function confirmUpload(path) {
 
   if (props.requirement.registration) {
     body.registration = props.requirement.registration
+  }
+
+  if (documentReference !== undefined) {
+    body.document_reference = documentReference
   }
 
   return apiFetch(

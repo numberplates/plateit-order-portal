@@ -76,11 +76,11 @@
           />
         </div>
 
-        <div class="order-documents-section print-hidden">
+        <div ref="documentsSection" class="order-documents-section print-hidden">
           <OrderDocuments
             :order="order"
             :refreshing="isRefreshing"
-            @saved="fetchOrder"
+            @saved="handleDocumentSaved"
             @unauthorized="handleUnauthorized"
           />
         </div>
@@ -110,7 +110,7 @@
 
 <script setup>
 import ButtonIcon from '../components/ButtonIcon.vue'
-import { computed, onBeforeUnmount, onMounted, ref, watchEffect } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppAlert from '../components/AppAlert.vue'
 import CompanyLogo from '../components/CompanyLogo.vue'
@@ -133,6 +133,7 @@ const companyId = Number(route.params.companyId)
 const companyConfig = getCompanyConfig(companyId)
 const routeOrderId = String(route.params.id)
 
+const documentsSection = ref(null)
 const order = ref(null)
 const isInitialLoading = ref(true)
 const isRefreshing = ref(false)
@@ -202,6 +203,17 @@ onBeforeUnmount(() => {
     window.clearInterval(expiryTimer)
   }
 })
+
+/** Refreshes the document table after an upload and brings it into view. */
+async function handleDocumentSaved() {
+  await fetchOrder()
+  await nextTick()
+
+  documentsSection.value?.scrollIntoView({
+    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    block: 'start'
+  })
+}
 
 /**
  * Fetches the order available to the current scoped authentication token.

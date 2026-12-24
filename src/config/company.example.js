@@ -8,6 +8,7 @@ export default {
   loginMalformedLinkMessage: 'You have followed a malformed link. Please use the complete confirmation link you have been sent.',
   loginExpiryMessage: null,
   loginIntroduction: 'Enter your order details to securely upload your supporting documents.',
+  customerProvidesDocumentReference: true,
   logoUrl: '/company-assets/example-plates.svg',
   logoAlt: 'Example Plates',
   faviconUrl: '/company-assets/example-favicon.svg'

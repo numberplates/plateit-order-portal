@@ -128,6 +128,20 @@ Optionally set `loginMalformedLinkMessage` in shared or company configuration to
 
 Optionally set `loginExpiryMessage: 'Your custom expiry notice'` in shared or company configuration to replace the entire expiry message. Omit it or set it to `null` to use the appropriate default for the login mode.
 
+### Document Reference Numbers
+
+Configure who provides the reference printed on supporting documents, in shared or company overrides:
+
+```js
+export default {
+  customerProvidesDocumentReference: true
+}
+```
+
+The default, `true`, requires customers to enter a reference for each uploaded identity or entitlement document. Set `false` to hide the reference field and omit `document_reference` from customer uploads; staff or a company integration can record it later. References are trimmed, kept as text (including leading zeros), and must contain 3–255 characters. They are sent only with the final document-creation request, not the upload-URL request or file transfer.
+
+The `.document-reference-field` class can be used for styling. Rebuild after changing company overrides.
+
 ## Company Styling
 
 Styling lives entirely in CSS. Define shared overrides in optional `overrides/shared/styles.css` and company-specific overrides in `overrides/companies/<id>/styles.css`:
@@ -182,7 +196,7 @@ Table columns have the same class on their header and every corresponding data c
 | --- | --- |
 | Plates | `.plate-registration`, `.plate-type`, `.plate-size`, `.plate-price`, `.plate-quantity` |
 | Products | `.product-name`, `.product-price`, `.product-quantity` |
-| Documents | `.document-action`, `.document-type`, `.document-reference`, `.document-status`, `.document-reason` (when rejections exist) |
+| Documents | `.document-action`, `.document-type`, `.document-subtype`, `.document-registration`, `.document-reference`, `.document-status`, `.document-reason` (when rejections exist) |
 
 `.order-price` groups plate and product price columns (headers and cells) plus the shipping price. Shipping service and tracking remain visible when you hide it. To hide all prices and totals on screen and in print:
 

@@ -1,4 +1,5 @@
 import { computed } from 'vue'
+import { useDocumentOptions } from './useDocumentOptions'
 import { snakeCaseToTitleCase } from '../utils/formatters'
 
 /**
@@ -12,6 +13,8 @@ export function useOrderDocuments(
   documents,
   requirements
 ) {
+  const { getSubtypeOptions } = useDocumentOptions()
+
   const missingDocuments = computed(() => {
     return requirements.value.filter((requirement) => {
       return !documents.value.some((document) => {
@@ -128,19 +131,17 @@ export function useOrderDocuments(
   }
 
   /**
-   * Returns the reference displayed for a document.
+   * Returns the display label for a document subtype.
    *
    * @param {object} document
    * @returns {string}
    */
-  function getDocumentReference(document) {
-    if (document.type === 'id') {
-      return document.subtype
-        ? snakeCaseToTitleCase(document.subtype)
-        : '—'
-    }
+  function getDocumentSubtype(document) {
+    if (!document.subtype) return '—'
 
-    return getDocumentRegistration(document) ?? '—'
+    return getSubtypeOptions(document.type)
+      .find((option) => option.value === document.subtype)?.label
+      ?? snakeCaseToTitleCase(document.subtype)
   }
 
   /**
@@ -208,7 +209,7 @@ export function useOrderDocuments(
     getStatusBadge,
     formatDocumentType,
     getDocumentRegistration,
-    getDocumentReference,
+    getDocumentSubtype,
     getMissingDocumentKey,
     getUploadRequirement,
     getReplacementDocument
