@@ -12,6 +12,7 @@ const defaults = {
   loginIntroduction: 'Check the status of your order and, if required, upload supporting documents through our secure document portal.',
   // Customers provide document references unless company staff handle them instead.
   customerProvidesDocumentReference: true,
+  useCustomOrderIdentifier: false,
   logoUrl: null,
   logoAlt: '',
   faviconUrl: '/favicon.svg'

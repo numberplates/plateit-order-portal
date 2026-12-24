@@ -24,7 +24,7 @@
             <div>
               <div class="title-group">
                 <h1 class="order-number page-title">
-                  Order #{{ order.identifier ?? order.id }}
+                  Order #{{ displayOrderReference }}
                 </h1>
 
                 <span
@@ -158,6 +158,17 @@ const fulfilmentBadgeClass = computed(() => {
   ] ?? classes[1]
 })
 
+const displayOrderReference = computed(() => {
+  const currentOrder = order.value
+  if (!currentOrder) return ''
+
+  const identifier = currentOrder.identifier
+  const hasIdentifier = identifier != null && String(identifier).trim() !== ''
+  return companyConfig.useCustomOrderIdentifier === true && hasIdentifier
+    ? identifier
+    : currentOrder.id
+})
+
 const isExpiringSoon = computed(() => {
   if (!scopedAuth.expiresAt.value) {
     return false
@@ -170,7 +181,7 @@ const isExpiringSoon = computed(() => {
 
 watchEffect(() => {
   document.title = order.value
-    ? `Order Status #${order.value.identifier ?? order.value.id}`
+    ? `Order Status #${displayOrderReference.value}`
     : 'Order Status'
 })
 

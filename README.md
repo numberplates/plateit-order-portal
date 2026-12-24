@@ -108,6 +108,8 @@ export default {
 
 All fields are optional. Companies without configuration use the defaults, including no logo. `loginButtonText` defaults to `Access Order`; the loading label remains `Accessing Order…`. Logos appear on both the login and order pages; unavailable images are hidden. Introduction text is rendered as plain text.
 
+The order page heading and browser title show the order ID by default. Set `useCustomOrderIdentifier: true` in shared or company configuration to show the custom order identifier instead, falling back to the ID when the identifier is missing or blank. This affects display only; login and API requests are unchanged.
+
 Order references accept numeric IDs or non-empty string identifiers. Typed and link-provided references are kept as text, preserving prefixes, leading zeros and long numeric identifiers. Basic email and non-empty reference checks run before login, including for disabled prefilled fields; the API verifies access.
 
 Login field labels are configurable with `loginOrderIdLabel` (default: `Order Number`) and `loginEmailLabel` (default: `Email Address`). Set them in `overrides/shared/config.js` or a company's configuration; omitted labels inherit the defaults.

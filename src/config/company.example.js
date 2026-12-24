@@ -9,6 +9,7 @@ export default {
   loginExpiryMessage: null,
   loginIntroduction: 'Enter your order details to securely upload your supporting documents.',
   customerProvidesDocumentReference: true,
+  useCustomOrderIdentifier: false,
   logoUrl: '/company-assets/example-plates.svg',
   logoAlt: 'Example Plates',
   faviconUrl: '/company-assets/example-favicon.svg'
