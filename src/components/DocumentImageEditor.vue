@@ -37,7 +37,7 @@
           @click="file = null"
         >
           <ButtonIcon name="trash" />
-          Remove file
+          Remove File
         </button>
 
         <div
@@ -50,7 +50,7 @@
             @click="rotate(-90)"
           >
             <ButtonIcon name="rotate-left" />
-            Rotate left
+            Rotate Left
           </button>
 
           <button
@@ -59,7 +59,7 @@
             @click="rotate(90)"
           >
             <ButtonIcon name="rotate-right" />
-            Rotate right
+            Rotate Right
           </button>
 
           <button

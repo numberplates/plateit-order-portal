@@ -5,7 +5,6 @@
       'modal-backdrop',
       backdropClass
     ]"
-    @click.self="emit('close')"
   >
     <section
       :class="[

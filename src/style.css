@@ -444,8 +444,68 @@
     min-width: 26rem;
   }
 
-  .documents-table {
-    min-width: 36rem;
+  .documents-complete-notice {
+    margin-bottom: 1rem;
+  }
+
+  .document-cards {
+    display: grid;
+    gap: 1rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  @media (min-width: 48rem) {
+    .document-cards {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .document-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 1rem;
+    border: 1px solid var(--portal-border-color);
+    border-radius: var(--portal-border-radius);
+    overflow-wrap: anywhere;
+  }
+
+  .document-card > * + * {
+    margin-top: 0.75rem;
+  }
+
+  .document-card-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .document-card-details {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .document-card-details dt {
+    color: var(--portal-muted-color);
+    font-size: 0.8rem;
+  }
+
+  .document-card-details dd {
+    margin: 0;
+  }
+
+  .document-card .document-action {
+    margin-top: auto;
+    padding-top: 0.75rem;
+  }
+
+  .document-card .document-action .portal-button {
+    width: 100%;
+    white-space: normal;
   }
 
   .plate-preview-button {
@@ -576,10 +636,90 @@
     flex-shrink: 0;
   }
 
-  .modal-form {
+  /* Keep upload actions outside the scrolling photo/editor area. */
+  .portal-upload-modal {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .portal-upload-modal .modal-header {
+    flex-shrink: 0;
+  }
+
+  .upload-flow {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .upload-steps {
+    display: flex;
+    gap: 1rem;
+    flex-shrink: 0;
+    list-style: none;
+    margin: 0;
+    padding: 0.85rem 1.25rem;
+    border-bottom: 1px solid var(--portal-border-color);
+    font-size: 0.8rem;
+  }
+
+  .upload-step {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--portal-muted-color);
+  }
+
+  .upload-step-number {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 1.75rem;
+    height: 1.75rem;
+    border: 1px solid var(--portal-border-color);
+    border-radius: 50%;
+  }
+
+  .upload-step.is-current {
+    color: var(--portal-text-color);
+    font-weight: 700;
+  }
+
+  .upload-step.is-current .upload-step-number {
+    background: var(--portal-primary-color);
+    color: var(--portal-primary-text-color);
+    border-color: var(--portal-primary-color);
+  }
+
+  .upload-step.is-complete .upload-step-number {
+    border-color: var(--portal-primary-color);
+    color: var(--portal-primary-color);
+  }
+
+  .upload-flow-content {
     display: grid;
     gap: 1.25rem;
     padding: 1.25rem;
+    overflow-y: auto;
+    min-height: 0;
+    overscroll-behavior: contain;
+  }
+
+  .upload-flow-actions {
+    flex-shrink: 0;
+    padding: 1rem 1.25rem;
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--portal-border-color);
+    background: var(--portal-surface-color);
+  }
+
+  .upload-photo-preview {
+    width: 100%;
+    max-height: 35dvh;
+    object-fit: contain;
+    border-radius: 0.5rem;
   }
 
   .plate-preview-stage {
@@ -725,8 +865,7 @@
     }
 
     .card-header,
-    .card-body,
-    .modal-form {
+    .card-body {
       padding: 1rem;
     }
 

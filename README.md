@@ -185,7 +185,7 @@ Company stylesheets can hide or restyle these classes without depending on eleme
 | --- | --- |
 | Order header | `.order-header`, `.order-number`, `.order-status`, `.order-date` |
 | Party cards | `.order-parties`, `.order-company`, `.order-customer` |
-| Documents | `.order-documents-section` (whole area), `.order-documents` (card), `.documents-table` |
+| Documents | `.order-documents-section` (whole area), `.order-documents` (card), `.document-cards` (list), `.document-card` (each document) |
 | Packages | `.order-package`, `.package-plates`, `.package-products` |
 | Shipping | `.package-shipping`, `.shipping-name`, `.shipping-price`, `.shipping-tracking`, `.shipping-despatched` |
 | Tables | `.plates-table`, `.products-table` |

@@ -71,7 +71,7 @@
                   <button
                     type="button"
                     class="plate-preview-button"
-                    title="Preview plate"
+                    title="Preview Plate"
                     @click="openPlatePreview(plate)"
                   >
                     {{ plate.registration }}

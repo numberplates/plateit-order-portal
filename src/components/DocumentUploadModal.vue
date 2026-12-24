@@ -4,93 +4,76 @@
     :title="title"
     :description="description"
     content-class="portal-upload-modal"
-    @close="emit('close')"
+    @close="closeModal"
   >
-    <form class="modal-form" @submit.prevent="handleSubmit">
-      <div
-        v-if="requirement?.registration"
-        class="field-context"
-      >
-        <strong>Registration:</strong>
-        {{ requirement.registration }}
-      </div>
-
-      <div class="form-field">
-        <label class="field-label">File</label>
-
-        <DocumentImageEditor
-          ref="imageEditor"
-          v-model:file="selectedFile"
-        />
-      </div>
-
-      <div class="form-field">
-        <label
-          for="document-subtype"
-          class="field-label"
-        >
-          Document
-        </label>
-
-        <select
-          id="document-subtype"
-          v-model="state.subtype"
-          class="portal-input"
-          required
-        >
-          <option :value="null" disabled>Select document type</option>
-          <option
-            v-for="option in availableSubtypeOptions"
-            :key="option.value"
-            :value="option.value"
-          >
-            {{ option.label }}
-          </option>
-        </select>
-      </div>
-
-      <div v-if="customerProvidesReference" class="form-field document-reference-field">
-        <label for="document-reference" class="field-label">Document Reference Number</label>
-        <input
-          id="document-reference"
-          v-model="state.documentReference"
-          class="portal-input"
-          type="text"
-          minlength="3"
-          maxlength="255"
-          required
-          :disabled="isSubmitting"
-          aria-describedby="document-reference-hint"
-        />
-        <p id="document-reference-hint" class="supporting-text">
-          Enter the unique reference number or ID printed on the document you are uploading.
+    <form class="upload-flow" @submit.prevent="handleStepSubmit">
+      <ol class="upload-steps" aria-label="Document upload progress">
+        <li class="upload-step" :class="{ 'is-current': step === 'details', 'is-complete': step !== 'details' }"
+          :aria-current="step === 'details' ? 'step' : undefined">
+          <span class="upload-step-number" aria-hidden="true">1</span>
+          <span>Document Details<span v-if="step !== 'details'" class="sr-only"> — completed</span></span>
+        </li>
+        <li class="upload-step" :class="{ 'is-current': step !== 'details' }"
+          :aria-current="step !== 'details' ? 'step' : undefined">
+          <span class="upload-step-number" aria-hidden="true">2</span>
+          <span>Photo & Upload</span>
+        </li>
+      </ol>
+      <div ref="stepContent" class="upload-flow-content" tabindex="-1">
+        <h3 class="section-title" tabindex="-1" ref="stepHeading">{{ stepTitle }}</h3>
+        <p v-if="requirement?.registration" class="field-context">
+          <strong>Registration:</strong> {{ requirement.registration }}
         </p>
+
+        <template v-if="step === 'details'">
+          <div class="form-field">
+            <label for="document-subtype" class="field-label">Document Type</label>
+            <select id="document-subtype" v-model="state.subtype" class="portal-input" required>
+              <option :value="null" disabled>Select document type</option>
+              <option v-for="option in availableSubtypeOptions" :key="option.value" :value="option.value">
+                {{ option.label }}
+              </option>
+            </select>
+          </div>
+          <div v-if="customerProvidesReference" class="form-field document-reference-field">
+            <label for="document-reference" class="field-label">Document Reference Number</label>
+            <input id="document-reference" v-model="state.documentReference" class="portal-input"
+              type="text" minlength="3" maxlength="255" required aria-describedby="document-reference-hint" />
+            <p id="document-reference-hint" class="supporting-text">
+              Enter the unique reference number or ID printed on the document you are providing.
+            </p>
+          </div>
+        </template>
+
+        <template v-else-if="step === 'photo'">
+          <p class="supporting-text">Make sure the whole document is visible and the text is readable.</p>
+          <label v-if="!selectedFile" class="document-dropzone">
+            <span class="dropzone-title">Choose or take a document photo</span>
+            <span class="supporting-text">You can also select a PDF.</span>
+            <input class="sr-only" type="file" accept="image/*,.pdf" @change="chooseFile" />
+          </label>
+          <template v-else>
+            <img v-if="isImage" :src="photoUrl" class="upload-photo-preview" alt="Selected document photo" />
+            <p class="file-name">{{ selectedFile.name }}</p>
+            <div class="form-actions">
+              <button type="button" class="portal-button portal-button-secondary" :disabled="isSubmitting" @click="clearPhoto">Change Photo</button>
+              <button v-if="isImage" type="button" class="portal-button portal-button-secondary" :disabled="isSubmitting" @click="step = 'edit'">Adjust Photo</button>
+            </div>
+          </template>
+        </template>
+
+        <DocumentImageEditor v-else ref="imageEditor" v-model:file="selectedFile" />
+        <AppAlert v-if="errorMessage" color="error" :description="errorMessage" role="alert" />
       </div>
 
-      <AppAlert
-        v-if="errorMessage"
-        color="error"
-        :description="errorMessage"
-      />
-
-      <div class="form-actions">
-        <button
-          type="button"
-          class="portal-button portal-button-secondary"
-          :disabled="isSubmitting"
-          @click="emit('close')"
-        >
-          <ButtonIcon name="close" />
-          Cancel
+      <div class="form-actions upload-flow-actions">
+        <button type="button" class="portal-button portal-button-secondary" :disabled="isSubmitting || isProcessing" @click="goBack">
+          {{ step === 'details' ? 'Cancel' : 'Back' }}
         </button>
-
-        <button
-          type="submit"
-          class="portal-button portal-button-primary"
-          :disabled="isSubmitting"
-        >
-          <ButtonIcon name="upload" />
-          {{ isSubmitting ? 'Uploading…' : 'Upload Document' }}
+        <button type="submit" class="portal-button portal-button-primary"
+          :disabled="isSubmitting || isProcessing || (step !== 'details' && !selectedFile)">
+          <ButtonIcon v-if="step === 'photo'" name="upload" />
+          {{ isSubmitting ? 'Uploading…' : isProcessing ? 'Preparing…' : step === 'details' ? 'Continue' : step === 'edit' ? 'Done' : 'Upload Document' }}
         </button>
       </div>
     </form>
@@ -100,7 +83,7 @@
 <script setup>
 import AppModal from './AppModal.vue'
 import ButtonIcon from './ButtonIcon.vue'
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { getCompanyConfig } from '../config/companies'
 import { getDocumentReference } from '../utils/documentReference'
@@ -142,6 +125,13 @@ const customerProvidesReference = computed(() =>
   getCompanyConfig(Number(route.params.companyId)).customerProvidesDocumentReference === true
 )
 
+const step = ref('details')
+const stepContent = ref(null)
+const stepHeading = ref(null)
+const isProcessing = ref(false)
+const photoUrl = ref(null)
+const isImage = computed(() => selectedFile.value?.type?.startsWith('image/'))
+const stepTitle = computed(() => ({ details: 'Document Details', photo: 'Choose and check your photo', edit: 'Adjust your photo (optional)' })[step.value])
 const imageEditor = ref(null)
 const selectedFile = ref(null)
 const isSubmitting = ref(false)
@@ -175,6 +165,7 @@ watch(
  * @returns {void}
  */
 function resetForm() {
+  step.value = 'details'
   state.subtype = isReplacement.value
     ? props.document?.subtype ?? null
     : null
@@ -184,6 +175,71 @@ function resetForm() {
     : ''
   selectedFile.value = null
   errorMessage.value = null
+}
+
+watch(selectedFile, (file) => {
+  if (photoUrl.value) URL.revokeObjectURL(photoUrl.value)
+  photoUrl.value = file?.type?.startsWith('image/') ? URL.createObjectURL(file) : null
+})
+
+onBeforeUnmount(() => {
+  if (photoUrl.value) URL.revokeObjectURL(photoUrl.value)
+})
+
+watch(step, async () => {
+  errorMessage.value = null
+  await nextTick()
+  if (stepContent.value) stepContent.value.scrollTop = 0
+  stepHeading.value?.focus({ preventScroll: true })
+})
+
+function closeModal() {
+  if (!isSubmitting.value && !isProcessing.value) emit('close')
+}
+
+function clearPhoto() {
+  selectedFile.value = null
+  errorMessage.value = null
+}
+
+function chooseFile(event) {
+  selectedFile.value = event.target.files?.[0] ?? null
+  errorMessage.value = null
+}
+
+function goBack() {
+  if (step.value === 'details') closeModal()
+  else step.value = step.value === 'edit' ? 'photo' : 'details'
+}
+
+async function handleStepSubmit() {
+  if (isSubmitting.value || isProcessing.value) return
+  if (step.value === 'details') {
+    try {
+      if (!state.subtype) throw new Error('Please select a document type.')
+      getDocumentReference(state.documentReference, customerProvidesReference.value)
+      step.value = 'photo'
+    } catch (error) {
+      errorMessage.value = error.message
+    }
+    return
+  }
+  if (step.value === 'edit') {
+    try {
+      isProcessing.value = true
+      errorMessage.value = null
+      const canvas = imageEditor.value?.getCanvas()
+      if (!canvas) throw new Error('Please wait for the photo to load before finishing.')
+      selectedFile.value = await processImage(canvas, selectedFile.value)
+      step.value = 'photo'
+    } catch (error) {
+      errorMessage.value = resolveMessage(error, 'The photo could not be prepared.')
+    } finally {
+      isProcessing.value = false
+    }
+    return
+  }
+  await handleSubmit()
 }
 
 /**
@@ -207,8 +263,7 @@ async function handleSubmit() {
     errorMessage.value = null
 
     const documentReference = getDocumentReference(state.documentReference, customerProvidesReference.value)
-    const canvas = imageEditor.value?.getCanvas() ?? null
-    const uploadFile = await processImage(canvas, selectedFile.value)
+    const uploadFile = await processImage(null, selectedFile.value)
     const upload = await requestUploadUrl(uploadFile)
 
     await uploadFileToStorage(

@@ -230,7 +230,7 @@ async function handleDocumentSaved() {
  * Fetches the order available to the current scoped authentication token.
  *
  * @param {boolean} [initial=false]
- * @returns {Promise<void>}
+ * @returns {Promise<boolean|undefined>} Whether the refresh succeeded.
  */
 async function fetchOrder(initial = false) {
   try {
@@ -260,6 +260,7 @@ async function fetchOrder(initial = false) {
         ]
       }
     })
+    return true
   } catch (error) {
     if (error?.status === 401) {
       await handleUnauthorized()

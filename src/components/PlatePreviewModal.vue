@@ -40,7 +40,7 @@
     >
       <button
         type="button"
-        aria-label="Previous plate"
+        aria-label="Previous Plate"
         :disabled="!canSelectPrevious"
         class="portal-button portal-button-secondary icon-button"
         @click="selectPrevious"
@@ -50,7 +50,7 @@
 
       <button
         type="button"
-        aria-label="Next plate"
+        aria-label="Next Plate"
         :disabled="!canSelectNext"
         class="portal-button portal-button-secondary icon-button"
         @click="selectNext"

@@ -3,9 +3,6 @@
     <div class="card-header card-header-split">
       <div>
         <h2 class="section-title">Documents</h2>
-        <div class="supporting-text">
-          {{ order.system_order_document_status?.description }}
-        </div>
       </div>
 
       <div class="status-group">
@@ -13,94 +10,53 @@
           v-if="refreshing"
           class="loading-spinner loading-spinner-small"
         ></div>
-
-        <span
-          class="status-badge"
-          :class="badgeClass"
-        >
-          {{ order.system_order_document_status?.name ?? 'Unknown' }}
-        </span>
       </div>
     </div>
 
     <div class="card-body">
-      <div v-if="tableRows.length" class="table-scroll">
-        <table class="documents-table portal-table">
-          <thead>
-            <tr>
-              <th class="document-action">Action</th>
-              <th class="document-type">Type</th>
-              <th class="document-registration">Reg</th>
-              <th v-if="hasDocumentSubtypes" class="document-subtype">Document</th>
-              <th v-if="hasDocumentReferences" class="document-reference">Reference</th>
-              <th class="document-status">Status</th>
-              <th
-                v-if="hasRejectedDocuments"
-                class="document-reason"
-              >
-                Reason
-              </th>
-            </tr>
-          </thead>
-
-          <tbody>
-            <tr v-for="row in tableRows" :key="row.id">
-              <td class="document-action">
-                <button
-                  v-if="row.isMissing || row.status === 'rejected'"
-                  type="button"
-                  class="portal-button portal-button-primary"
-                  :disabled="refreshing"
-                  @click="openUpload(row.resource)"
-                >
-                  <ButtonIcon name="upload" />
-                  {{ row.isMissing ? 'Upload' : 'Replace' }}
-                </button>
-                <span v-else class="muted">—</span>
-              </td>
-
-              <td class="document-type">
-                <strong>{{ formatDocumentType(row.resource.type) }}</strong>
-              </td>
-
-              <td class="document-registration muted">
-                {{ row.resource.type === 'entitlement' ? (getDocumentRegistration(row.resource) ?? '—') : '—' }}
-              </td>
-
-              <td v-if="hasDocumentSubtypes" class="document-subtype muted">
-                {{ getDocumentSubtype(row.resource) }}
-              </td>
-
-              <td v-if="hasDocumentReferences" class="document-reference muted">
-                {{ row.resource.document_reference || '—' }}
-              </td>
-
-              <td class="document-status">
-                <span
-                  class="status-badge"
-                  :class="getStatusBadge(row.status).className"
-                >
-                  {{ getStatusBadge(row.status).label }}
-                </span>
-              </td>
-
-              <td
-                v-if="hasRejectedDocuments"
-                class="document-reason"
-              >
-                <span
-                  v-if="row.status === 'rejected'"
-                  class="rejection-reason"
-                >
-                  {{ formatRejectionReason(row.resource.rejection_reason) }}
-                </span>
-                <span v-else class="muted">—</span>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
+      <AppAlert
+        :color="documentNotice.color"
+        class="documents-complete-notice"
+        :description="documentNotice.description"
+      />
+      <ul v-if="tableRows.length" class="document-cards" aria-label="Required documents">
+        <li v-for="row in tableRows" :key="row.id" class="document-card"
+          :class="{ 'needs-action': row.isMissing || row.status === 'rejected' }">
+          <div class="document-card-heading">
+            <h3 class="document-type section-title">{{ formatDocumentType(row.resource.type) }}</h3>
+            <span class="document-status status-badge" :class="getStatusBadge(row.status).className">
+              {{ row.isMissing || row.status === 'rejected' ? 'Action needed' : getStatusBadge(row.status).label }}
+            </span>
+          </div>
+          <dl class="document-card-details">
+            <div v-if="row.resource.type === 'id'" class="document-customer-name">
+              <dt>Name</dt><dd>{{ customerName || '—' }}</dd>
+            </div>
+            <div v-if="row.resource.type === 'entitlement' && getDocumentRegistration(row.resource)" class="document-registration">
+              <dt>Registration</dt><dd>{{ getDocumentRegistration(row.resource) }}</dd>
+            </div>
+            <div v-if="row.resource.subtype" class="document-subtype">
+              <dt>Document</dt><dd>{{ getDocumentSubtype(row.resource) }}</dd>
+            </div>
+            <div v-if="row.resource.document_reference" class="document-reference">
+              <dt>Reference</dt><dd>{{ row.resource.document_reference }}</dd>
+            </div>
+          </dl>
+          <p v-if="row.isMissing" class="supporting-text">Please upload this document.</p>
+          <template v-else-if="row.status === 'rejected'">
+            <p v-if="row.resource.rejection_reason" class="document-reason rejection-reason">
+              REJECTED: {{ formatRejectionReason(row.resource.rejection_reason) }}
+            </p>
+          </template>
+          <div v-if="row.isMissing || row.status === 'rejected'" class="document-action">
+            <button type="button" class="portal-button portal-button-primary" :disabled="refreshing" @click="openUpload(row.resource)">
+              <ButtonIcon name="upload" />
+              {{ row.isMissing ? 'Upload Document' : 'Replace Document' }}
+              <span class="sr-only"> — {{ formatDocumentType(row.resource.type) }} {{ getDocumentRegistration(row.resource) ?? '' }}</span>
+            </button>
+          </div>
+        </li>
+      </ul>
       <div v-else class="muted">
         No documents.
       </div>
@@ -120,6 +76,8 @@
 
 <script setup>
 import ButtonIcon from './ButtonIcon.vue'
+import AppAlert from './AppAlert.vue'
+import { getDocumentNotice } from '../utils/documentNotice'
 import { computed, ref } from 'vue'
 import DocumentUploadModal from './DocumentUploadModal.vue'
 import { useOrderDocuments } from '../composables/useOrderDocuments'
@@ -144,6 +102,12 @@ const emit = defineEmits([
 const isUploadOpen = ref(false)
 const uploadResource = ref(null)
 
+const customerName = computed(() => {
+  return [props.order.customer?.first_name, props.order.customer?.last_name]
+    .filter(Boolean)
+    .join(' ')
+})
+
 const documents = computed(() => {
   return props.order.documents ?? []
 })
@@ -165,19 +129,7 @@ const {
   documentRequirements
 )
 
-const hasDocumentSubtypes = computed(() => {
-  return tableRows.value.some((row) => Boolean(row.resource.subtype))
-})
-
-const hasDocumentReferences = computed(() => {
-  return tableRows.value.some((row) => Boolean(row.resource.document_reference))
-})
-
-const hasRejectedDocuments = computed(() => {
-  return documents.value.some((document) => {
-    return document.status === 'rejected'
-  })
-})
+const documentNotice = computed(() => getDocumentNotice(tableRows.value, props.order.system_order_document_status?.description))
 
 const badgeClass = computed(() => {
   const classes = {

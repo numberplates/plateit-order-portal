@@ -1,3 +1,4 @@
+import { getDocumentNotice } from '../src/utils/documentNotice.js'
 import { getDocumentReference } from '../src/utils/documentReference.js'
 import { createCompanyAllowlist } from '../src/utils/companyAccess.js'
 import { createRouter, createMemoryHistory } from 'vue-router'
@@ -155,3 +156,23 @@ for (const value of ['', '   ', 'AB', null, undefined, 'A'.repeat(256)]) {
   assert.throws(() => getDocumentReference(value, true), /3–255 characters/)
 }
 console.log('Company-managed omission, customer reference validation and leading-zero preservation passed.')
+
+// Notice priority must reflect the action still required, including mixed states.
+const noticeFor = (...statuses) => getDocumentNotice(statuses.map((status) => ({ status, isMissing: status === 'missing' })))
+assert.match(noticeFor('pending', 'approved', 'missing', 'rejected').description, /rejected/)
+assert.match(noticeFor('approved', 'missing', 'pending').description, /need uploading/)
+assert.match(noticeFor('pending', 'approved').description, /submitted/)
+assert.match(noticeFor('approved', 'approved').description, /approved/)
+assert.match(noticeFor().description, /No supporting documents/)
+assert.match(noticeFor('unknown').description, /check the status/)
+assert.equal(noticeFor('rejected').color, 'error')
+console.log('Document notice states and mixed-state priority passed.')
+
+const apiWording = 'API document status description.'
+for (const status of ['missing', 'rejected', 'approved']) {
+  assert.equal(getDocumentNotice([{ status }], apiWording).description, apiWording)
+}
+assert.equal(getDocumentNotice([], apiWording).description, apiWording)
+assert.match(getDocumentNotice([{ status: 'pending' }, { status: 'approved' }], apiWording).description, /^API document status description\. Please keep an eye on your emails/)
+assert.equal(getDocumentNotice([{ status: 'pending' }, { status: 'rejected' }], apiWording).description, apiWording)
+console.log('API notice wording and pending-review email reminder passed.')

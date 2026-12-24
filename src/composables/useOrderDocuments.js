@@ -93,7 +93,7 @@ export function useOrderDocuments(
         className: 'badge-error'
       },
       pending: {
-        label: 'Pending',
+        label: 'Awaiting Approval',
         className: 'badge-warning'
       }
     }
